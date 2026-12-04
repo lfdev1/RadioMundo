@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RadioMundo — Rádios ao Vivo do Mundo</title>
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --panel-bg: #101726;
+      --card-bg: #1a2336;
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --cyan: #38bdf8;
+      --gold: #fbbf24;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #132238, var(--bg-main) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra Superior */
+    .topbar {
+      background: rgba(16, 23, 38, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      color: var(--accent);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-live {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, input {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #25314b;
+    }
+
+    .btn-secondary.active {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Container Principal */
+    .container {
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-bottom: 110px;
+    }
+
+    /* Barra de Busca e Tags */
+    .filter-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filter-bar input {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .status-line {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Grade de Estações */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+      gap: 14px;
+    }
+
+    .station-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
+    }
+
+    .station-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: #141e33;
+    }
+
+    .station-card.playing {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .station-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .station-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .station-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .station-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .station-info strong {
+      display: block;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .station-info small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .station-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      background: var(--card-bg);
+      color: var(--cyan);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .station-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .station-actions .btn-play {
+      flex: 1;
+    }
+
+    /* Player Fixo Inferior */
+    .player-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 15, 28, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      z-index: 200;
+    }
+
+    .dock-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+
+    .equalizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+      width: 24px;
+    }
+
+    .equalizer span {
+      width: 4px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: height 0.2s;
+    }
+
+    .equalizer.active span:nth-child(1) { animation: eq 0.6s infinite alternate; }
+    .equalizer.active span:nth-child(2) { animation: eq 0.4s infinite alternate 0.2s; }
+    .equalizer.active span:nth-child(3) { animation: eq 0.7s infinite alternate 0.1s; }
+    .equalizer.active span:nth-child(4) { animation: eq 0.5s infinite alternate 0.3s; }
+
+    @keyframes eq {
+      0% { height: 5px; }
+      100% { height: 22px; }
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .volume-slider {
+      width: 100px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>📻 RadioMundo</h1>
+      <span class="badge-live" id="live-badge">AO VIVO</span>
+    </div>
+
+    <div class="controls">
+      <select id="lang-select" aria-label="Idioma">
+        <option value="pt-BR">🇧🇷 PT-BR</option>
+        <option value="pt-PT">🇵🇹 PT-PT</option>
+        <option value="en-US">🇺🇸 EN-US</option>
+        <option value="en-GB">🇬🇧 EN-GB</option>
+        <option value="de">🇩🇪 DE</option>
+      </select>
+
+      <button type="button" id="btn-favorites" class="btn btn-secondary">⭐ Favoritas (<span id="fav-count">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-bar">
+      <select id="country-select" aria-label="País">
+        <option value="BR">🇧🇷 Brasil</option>
+        <option value="PT">🇵🇹 Portugal</option>
+        <option value="US">🇺🇸 Estados Unidos</option>
+        <option value="GB">🇬🇧 Reino Unido</option>
+        <option value="DE">🇩🇪 Alemanha</option>
+        <option value="JP">🇯🇵 Japão</option>
+        <option value="">🌐 Mundo Todo (Top)</option>
+      </select>
+
+      <select id="tag-select" aria-label="Estilo">
+        <option value="">🎵 Todos os Estilos</option>
+        <option value="pop">Pop</option>
+        <option value="rock">Rock</option>
+        <option value="mpb">MPB / Brasileira</option>
+        <option value="samba">Samba / Pagode</option>
+        <option value="sertanejo">Sertanejo</option>
+        <option value="jazz">Jazz / Lounge</option>
+        <option value="electronic">Eletrônica / Dance</option>
+        <option value="news">Notícias / Talk</option>
+      </select>
+
+      <input type="text" id="search-input" placeholder="Buscar rádio (ex: JB FM, Jovem Pan, Antena 1)...">
+      <button type="button" id="btn-search" class="btn">🔍 Sintonizar</button>
+    </section>
+
+    <div class="status-line">
+      <span id="status-text">Carregando estações de rádio...</span>
+      <span>Radio Browser Open Network</span>
+    </div>
+
+    <section class="stations-grid" id="stations-grid"></section>
+  </main>
+
+  <footer class="player-dock">
+    <div class="dock-left">
+      <div class="equalizer" id="equalizer">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <strong id="now-station">Selecione uma rádio acima</strong>
+        <small id="now-meta" style="color:var(--text-muted); display:block;">Pronto para sintonizar</small>
+      </div>
+    </div>
+
+    <div class="dock-controls">
+      <button type="button" id="btn-toggle-play" class="btn" disabled>▶ Tocar</button>
+      <span style="font-size:0.9rem;">🔊</span>
+      <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.05" value="0.85">
+    </div>
+  </footer>
+
+  <audio id="radio-audio" crossorigin="anonymous"></audio>
+
+  <script>
+    const FAV_STORAGE_KEY = 'radiomundo_favorites_v1';
+
+    const I18N = {
+      'pt-BR': {
+        pageTitle: 'RadioMundo — Rádios ao Vivo do Mundo',
+        live: 'AO VIVO',
+        favBtn: (n) => `⭐ Favoritas (${n})`,
+        searchPlaceholder: 'Buscar rádio (ex: JB FM, Jovem Pan, Antena 1)...',
+        tuneBtn: '🔍 Sintonizar',
+        play: '▶ Ouvir',
+        playing: '🔊 Tocando',
+        stop: '⏹️ Parar',
+        resume: '▶ Tocar',
+        selectPrompt: 'Selecione uma rádio acima',
+        readyPrompt: 'Pronto para sintonizar',
+        connecting: 'Conectando ao sinal ao vivo...',
+        onAir: '📡 No ar agora',
+        streamError: '⚠️ Estação indisponível no momento. Tente outra rádio.',
+        loadingList: 'Buscando frequências ao vivo...',
+        foundStations: (n) => `${n} estações disponíveis`,
+        noFavorites: 'Nenhuma rádio favoritada ainda.'
+      },
+      'pt-PT': {
+        pageTitle: 'RadioMundo — Rádios em Direto do Mundo',
+        live: 'EM DIRETO',
+        favBtn: (n) => `⭐ Favoritas (${n})`,
+        searchPlaceholder: 'Pesquisar rádio (ex: Comercial, RFM, Antena 1)...',
+        tuneBtn: '🔍 Sintonizar',
+        play: '▶ Ouvir',
+        playing: '🔊 A tocar',
+        stop: '⏹️ Parar',
+        resume: '▶ Tocar',
+        selectPrompt: 'Selecione uma rádio acima',
+        readyPrompt: 'Pronto para sintonizar',
+        connecting: 'A ligar à emissão em direto...',
+        onAir: '📡 Em emissão agora',
+        streamError: '⚠️ Estação indisponível de momento. Tente outra.',
+        loadingList: 'A procurar frequências em direto...',
+        foundStations: (n) => `${n} estações disponíveis`,
+        noFavorites: 'Nenhuma rádio nos favoritos ainda.'
+      },
+      'en-US': {
+        pageTitle: 'RadioMundo — Live World Radio Stations',
+        live: 'LIVE',
+        favBtn: (n) => `⭐ Favorites (${n})`,
+        searchPlaceholder: 'Search station (e.g. BBC, NPR, Kiss FM)...',
+        tuneBtn: '🔍 Tune In',
+        play: '▶ Listen',
+        playing: '🔊 Playing',
+        stop: '⏹️ Stop',
+        resume: '▶ Play',
+        selectPrompt: 'Pick a station above',
+        readyPrompt: 'Ready to tune in',
+        connecting: 'Connecting to live stream...',
+        onAir: '📡 On air now',
+        streamError: '⚠️ Stream unavailable right now. Try another station.',
+        loadingList: 'Scanning live stations...',
+        foundStations: (n) => `${n} stations available`,
+        noFavorites: 'No favorite stations yet.'
+      },
+      'en-GB': {
+        pageTitle: 'RadioMundo — Live World Radio Stations',
+        live: 'LIVE',
+        favBtn: (n) => `⭐ Favourites (${n})`,
+        searchPlaceholder: 'Search station (e.g. BBC Radio 1, Capital)...',
+        tuneBtn: '🔍 Tune In',
+        play: '▶ Listen',
+        playing: '🔊 Playing',
+        stop: '⏹️ Stop',
+        resume: '▶ Play',
+        selectPrompt: 'Pick a station above',
+        readyPrompt: 'Ready to tune in',
+        connecting: 'Connecting to live stream...',
+        onAir: '📡 On air now',
+        streamError: '⚠️ Stream unavailable right now. Try another station.',
+        loadingList: 'Scanning live stations...',
+        foundStations: (n) => `${n} stations available`,
+        noFavorites: 'No favourite stations yet.'
+      },
+      'de': {
+        pageTitle: 'RadioMundo — Live-Radiosender Weltweit',
+        live: 'LIVE',
+        favBtn: (n) => `⭐ Favoriten (${n})`,
+        searchPlaceholder: 'Sender suchen (z.B. SWR3, WDR, Antenne)...',
+        tuneBtn: '🔍 Einschalten',
+        play: '▶ Hören',
+        playing: '🔊 Läuft',
+        stop: '⏹️ Stopp',
+        resume: '▶ Start',
+        selectPrompt: 'Sender oben auswählen',
+        readyPrompt: 'Bereit zum Einschalten',
+        connecting: 'Verbinde mit Livestream...',
+        onAir: '📡 Jetzt auf Sendung',
+        streamError: '⚠️ Stream derzeit nicht erreichbar. Bitte anderen Sender wählen.',
+        loadingList: 'Suche Live-Sender...',
+        foundStations: (n) => `${n} Sender verfügbar`,
+        noFavorites: 'Noch keine Favoriten gespeichert.'
+      }
+    };
+
+    const audio = document.getElementById('radio-audio');
+    const langSelect = document.getElementById('lang-select');
+    const countrySelect = document.getElementById('country-select');
+    const tagSelect = document.getElementById('tag-select');
+    const searchInput = document.getElementById('search-input');
+    const btnSearch = document.getElementById('btn-search');
+    const btnFavorites = document.getElementById('btn-favorites');
+    const stationsGrid = document.getElementById('stations-grid');
+    const statusText = document.getElementById('status-text');
+    const equalizer = document.getElementById('equalizer');
+    const btnTogglePlay = document.getElementById('btn-toggle-play');
+    const volumeSlider = document.getElementById('volume-slider');
+
+    let stations = [];
+    let favorites = loadFavorites();
+    let showingFavorites = false;
+    let currentStation = null;
+
+    function t() {
+      return I18N[langSelect.value] || I18N['pt-BR'];
+    }
+
+    function loadFavorites() {
+      try {
+        return JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavorites() {
+      localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
+      btnFavorites.textContent = t().favBtn(favorites.length);
+    }
+
+    function isFavorite(uuid) {
+      return favorites.some(f => f.stationuuid === uuid);
+    }
+
+    function toggleFavorite(station) {
+      if (isFavorite(station.stationuuid)) {
+        favorites = favorites.filter(f => f.stationuuid !== station.stationuuid);
+      } else {
+        favorites.push(station);
+      }
+      saveFavorites();
+      renderStations(showingFavorites ? favorites : stations);
+    }
+
+    function playStation(station) {
+      const lang = t();
+      currentStation = station;
+      document.getElementById('now-station').textContent = station.name;
+      document.getElementById('now-meta').textContent = `${lang.connecting} (${station.country || ''})`;
+      btnTogglePlay.disabled = false;
+      btnTogglePlay.textContent = lang.stop;
+
+      audio.src = station.url_resolved || station.url;
+      audio.volume = parseFloat(volumeSlider.value);
+      audio.play()
+        .then(() => {
+          equalizer.classList.add('active');
+          document.getElementById('now-meta').textContent = `${lang.onAir} • ${station.country || ''} ${station.bitrate ? `• ${station.bitrate} kbps` : ''}`;
+        })
+        .catch(() => {
+          equalizer.classList.remove('active');
+          document.getElementById('now-meta').textContent = lang.streamError;
+          btnTogglePlay.textContent = lang.resume;
+        });
+
+      renderStations(showingFavorites ? favorites : stations);
+    }
+
+    function renderStations(list) {
+      const lang = t();
+      if (!list || list.length === 0) {
+        stationsGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--text-muted); padding:30px;">${showingFavorites ? lang.noFavorites : lang.foundStations(0)}</div>`;
+        return;
+      }
+
+      stationsGrid.innerHTML = list
+        .map(st => {
+          const active = currentStation && currentStation.stationuuid === st.stationuuid;
+          const fav = isFavorite(st.stationuuid);
+          const tags = (st.tags || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .slice(0, 3);
+
+          return `
+            <article class="station-card ${active ? 'playing' : ''}">
+              <div class="station-top">
+                <div class="station-logo">
+                  ${st.favicon ? `<img src="${st.favicon}" alt="" onerror="this.remove()">` : '📻'}
+                </div>
+                <div class="station-info">
+                  <strong title="${st.name}">${st.name}</strong>
+                  <small>${st.country || 'Global'} ${st.state ? `• ${st.state}` : ''}</small>
+                </div>
+              </div>
+
+              <div class="station-tags">
+                ${tags.map(tag => `<span class="tag">#${tag}</span>`).join('')}
+                ${st.bitrate ? `<span class="tag">${st.bitrate}k</span>` : ''}
+              </div>
+
+              <div class="station-actions">
+                <button type="button" class="btn btn-play" data-play-uuid="${st.stationuuid}">
+                  ${active ? lang.playing : lang.play}
+                </button>
+                <button type="button" class="btn btn-secondary" data-fav-uuid="${st.stationuuid}" title="Favoritar">
+                  ${fav ? '⭐' : '☆'}
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      stationsGrid.querySelectorAll('[data-play-uuid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uuid = btn.getAttribute('data-play-uuid');
+          const st = list.find(item => item.stationuuid === uuid);
+          if (st) playStation(st);
+        });
+      });
+
+      stationsGrid.querySelectorAll('[data-fav-uuid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uuid = btn.getAttribute('data-fav-uuid');
+          const st = list.find(item => item.stationuuid === uuid);
+          if (st) toggleFavorite(st);
+        });
+      });
+    }
+
+    async function fetchStations() {
+      const lang = t();
+      showingFavorites = false;
+      btnFavorites.classList.remove('active');
+      statusText.textContent = lang.loadingList;
+
+      const country = countrySelect.value;
+      const tag = tagSelect.value;
+      const name = searchInput.value.trim();
+
+      const params = new URLSearchParams({
+        limit: '36',
+        hidebroken: 'true',
+        order: 'clickcount',
+        reverse: 'true'
+      });
+
+      if (country) params.set('countrycode', country);
+      if (tag) params.set('tag', tag);
+      if (name) params.set('name', name);
+
+      // Usa múltiplos servidores oficiais do Radio Browser API (CORS liberado)
+      const servers = [
+        'https://de1.api.radio-browser.info',
+        'https://nl1.api.radio-browser.info',
+        'https://at1.api.radio-browser.info'
+      ];
+
+      for (const base of servers) {
+        try {
+          const res = await fetch(`${base}/json/stations/search?${params.toString()}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          // Filtra apenas streams HTTPS para evitar bloqueio de Mixed Content no GitHub Pages
+          stations = data.filter(s => (s.url_resolved || s.url || '').startsWith('https://'));
+          statusText.textContent = lang.foundStations(stations.length);
+          renderStations(stations);
+          return;
+        } catch {
+          // Tenta o próximo servidor
+        }
+      }
+
+      statusText.textContent = lang.streamError;
+    }
+
+    function applyTranslations() {
+      const lang = t();
+      document.documentElement.lang = langSelect.value;
+      document.title = lang.pageTitle;
+      document.getElementById('live-badge').textContent = lang.live;
+      btnFavorites.textContent = lang.favBtn(favorites.length);
+      searchInput.placeholder = lang.searchPlaceholder;
+      btnSearch.textContent = lang.tuneBtn;
+
+      if (!currentStation) {
+        document.getElementById('now-station').textContent = lang.selectPrompt;
+        document.getElementById('now-meta').textContent = lang.readyPrompt;
+        btnTogglePlay.textContent = lang.resume;
+      } else {
+        btnTogglePlay.textContent = audio.paused ? lang.resume : lang.stop;
+      }
+
+      renderStations(showingFavorites ? favorites : stations);
+    }
+
+    btnSearch.addEventListener('click', fetchStations);
+    countrySelect.addEventListener('change', fetchStations);
+    tagSelect.addEventListener('change', fetchStations);
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchStations();
+    });
+
+    btnFavorites.addEventListener('click', () => {
+      showingFavorites = !showingFavorites;
+      btnFavorites.classList.toggle('active', showingFavorites);
+      if (showingFavorites) {
+        statusText.textContent = t().foundStations(favorites.length);
+        renderStations(favorites);
+      } else {
+        fetchStations();
+      }
+    });
+
+    btnTogglePlay.addEventListener('click', () => {
+      if (!currentStation) return;
+      if (audio.paused) {
+        audio.play();
+        equalizer.classList.add('active');
+        btnTogglePlay.textContent = t().stop;
+      } else {
+        audio.pause();
+        equalizer.classList.remove('active');
+        btnTogglePlay.textContent = t().resume;
+      }
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      audio.volume = parseFloat(volumeSlider.value);
+    });
+
+    langSelect.addEventListener('change', applyTranslations);
+
+    applyTranslations();
+    fetchStations();
+  </script>
+</body>
+</html>
